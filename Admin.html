@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fel2kgamer Official App - Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body {margin:0;padding:0;font-family:'Orbitron',sans-serif;background:#0b1a33;color:white;}
+header {text-align:center;padding:20px;font-size:28px;font-weight:bold;color:#00f0ff;text-shadow:0 0 10px #00bfff,0 0 20px #00f0ff;}
+.container {max-width:900px;margin:0 auto;padding:20px;}
+input,textarea,select,button {width:100%;padding:12px;margin:8px 0;border-radius:12px;border:none;font-size:16px;}
+textarea {resize:none;}
+button.add-btn {background: linear-gradient(45deg,#00bfff,#00fff0);color:#000;font-weight:bold;cursor:pointer;transition:0.3s;}
+button.add-btn:hover {box-shadow:0 0 15px #00fff0,0 0 25px #00bfff;}
+.post-card {background: rgba(0,50,100,0.6);backdrop-filter: blur(8px);border-radius:15px;padding:20px;margin:15px 0;border:2px solid #00f0ff;position:relative;transition:0.3s;}
+.post-card:hover {transform:translateY(-5px);box-shadow:0 0 20px #00bfff,0 0 40px #00f0ff;}
+.post-card img {max-width:200px;border-radius:12px;display:block;margin:10px 0;}
+.delete-btn {position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-weight:bold;}
+.download-btn {display:inline-block;padding:10px 20px;margin-top:10px;background:linear-gradient(90deg,#00bfff,#00fff0);color:#000;font-weight:bold;border-radius:20px;text-decoration:none;box-shadow:0 4px 10px rgba(0,255,255,0.5);transition:0.3s;}
+.download-btn:hover {box-shadow:0 6px 15px rgba(0,255,255,0.8);transform:translateY(-2px);}
+</style>
+</head>
+<body>
+<header>Fel2kgamer Official App - Admin Panel</header>
+<div class="container">
+
+<h3>Create Post</h3>
+<input type="text" id="title" placeholder="Post Title">
+<textarea id="content" placeholder="Post Content"></textarea>
+<input type="text" id="link" placeholder="Download Link">
+<input type="file" id="image" accept="image/*">
+<select id="category">
+  <option value="Games">Games</option>
+  <option value="Apps">Apps</option>
+  <option value="Tools">Tools</option>
+</select>
+<button class="add-btn" onclick="addPost()">Add Post</button>
+
+<h3>Search Posts</h3>
+<input type="text" id="search" placeholder="Search by title..." onkeyup="searchPosts()">
+
+<h3>All Posts</h3>
+<div id="preview"></div>
+
+</div>
+
+<script>
+let posts = JSON.parse(localStorage.getItem('posts')) || [];
+
+// Render posts
+function renderPosts(filtered=posts){
+    const preview = document.getElementById('preview');
+    preview.innerHTML='';
+    filtered.forEach((p,index)=>{
+        const div=document.createElement('div');
+        div.className='post-card';
+        div.innerHTML=`
+            <h4>${p.title} [${p.category}]</h4>
+            <p>${p.content}</p>
+            ${p.image? `<img src="${p.image}">`:''}
+            ${p.download_link? `<a class="download-btn" href="${p.download_link}" target="_blank">Download</a>`: ''}
+            <button class="delete-btn" onclick="deletePost(${index})">Delete</button>
+        `;
+        preview.appendChild(div);
+    });
+}
+
+// Add post
+function addPost(){
+    const title=document.getElementById('title').value;
+    const content=document.getElementById('content').value;
+    const link=document.getElementById('link').value;
+    const category=document.getElementById('category').value;
+    const imageFile=document.getElementById('image').files[0];
+    if(!title||!content) return alert('Title and content required!');
+    
+    if(imageFile){
+        const reader=new FileReader();
+        reader.onload=function(e){
+            posts.push({title,content,download_link:link,image:e.target.result,category});
+            savePosts();
+        }
+        reader.readAsDataURL(imageFile);
+    } else {
+        posts.push({title,content,download_link:link,category});
+        savePosts();
+    }
+
+    document.getElementById('title').value='';
+    document.getElementById('content').value='';
+    document.getElementById('link').value='';
+    document.getElementById('image').value='';
+}
+
+// Delete post
+function deletePost(index){
+    if(confirm('Are you sure you want to delete this post?')){
+        posts.splice(index,1);
+        savePosts();
+    }
+}
+
+// Save & render
+function savePosts(){
+    localStorage.setItem('posts',JSON.stringify(posts));
+    renderPosts();
+}
+
+// Search
+function searchPosts(){
+    const q=document.getElementById('search').value.toLowerCase();
+    const filtered=posts.filter(p=>p.title.toLowerCase().includes(q));
+    renderPosts(filtered);
+}
+
+renderPosts();
+</script>
+</body>
+</html>
